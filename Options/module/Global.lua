@@ -26,20 +26,87 @@ local RestartGx = RestartGx
 local languages = {deDE="deDE",enUS="enUS",esES="esES",esMX="esMX",frFR="frFR",itIT="itIT",koKR="koKR",ptBR="ptBR",ruRU="ruRU",zhCN="zhCN",zhTW="zhTW"}
 local graphicsAPIs = { GetGraphicsAPIs() }
 
-local function get_screen_resolutions()
-	local GetScreenResolutions = GetScreenResolutions
-	if GetScreenResolutions then
-		return { GetScreenResolutions() }
-	else
-		local ret = C_VideoOptions.GetGameWindowSizes(1,1)
-		local tb = {}
-		for i=1,#ret do
-			local reti = ret[i]
-			local x,y = reti.x,reti.y
-			tb[i] = x.."x"..y
+local function cvar_get(name)
+	if C_CVar and C_CVar.GetCVar then
+		local ok, value = pcall(C_CVar.GetCVar, name)
+		if ok then
+			return value
 		end
-		return tb
 	end
+	if GetCVar then
+		return GetCVar(name)
+	end
+end
+
+local function cvar_bool(name)
+	if C_CVar and C_CVar.GetCVarBool then
+		local ok, value = pcall(C_CVar.GetCVarBool, name)
+		if ok then
+			return not not value
+		end
+	end
+	if GetCVarBool then
+		return not not GetCVarBool(name)
+	end
+	local value = cvar_get(name)
+	return value == "1" or value == "true"
+end
+
+local function format_resolution(x, y)
+	return string_format("%.0fx%.0f", tonumber(x) or 0, tonumber(y) or 0)
+end
+
+local function get_current_resolution()
+	if C_VideoOptions and C_VideoOptions.GetCurrentGameWindowSize then
+		local monitor = tonumber(cvar_get("gxMonitor")) or 0
+		local fullscreen = cvar_bool("gxMaximize")
+		local ok, size = pcall(C_VideoOptions.GetCurrentGameWindowSize, monitor, fullscreen)
+		if ok and type(size) == "table" and size.x and size.y then
+			return format_resolution(size.x, size.y)
+		end
+	end
+	local value = cvar_get("gxFullscreenResolution")
+	if type(value) == "string" and value ~= "" then
+		return value
+	end
+	return "0x0"
+end
+
+local function get_screen_resolutions()
+	local tb = {}
+	if type(GetScreenResolutions) == "function" then
+		local ok, list = pcall(function()
+			return { GetScreenResolutions() }
+		end)
+		if ok then
+			for _, value in ipairs(list) do
+				if type(value) == "string" and value ~= "" then
+					tb[value] = value
+				end
+			end
+		end
+	end
+	if next(tb) == nil and C_VideoOptions and C_VideoOptions.GetGameWindowSizes then
+		local monitor = tonumber(cvar_get("gxMonitor")) or 0
+		local fullscreen = cvar_bool("gxMaximize")
+		local ok, list = pcall(C_VideoOptions.GetGameWindowSizes, monitor, fullscreen)
+		if ok and type(list) == "table" then
+			for _, size in ipairs(list) do
+				if type(size) == "table" and size.x and size.y then
+					local value = format_resolution(size.x, size.y)
+					tb[value] = value
+				end
+			end
+		end
+	end
+	local current = get_current_resolution()
+	if current and current ~= "" then
+		tb[current] = current
+	end
+	if next(tb) == nil then
+		tb["0x0"] = "0x0"
+	end
+	return tb
 end
 
 local resolutions = get_screen_resolutions()
@@ -111,10 +178,18 @@ local Global =
 					type = "select",
 					values = resolutions,
 					set = function(info,val)
-						SetCVar("gxFullscreenResolution",resolutions[val])
+						local value = resolutions[val] or val
+						local x, y = string.match(tostring(value), "^(%d+)x(%d+)$")
+						if x and y and C_VideoOptions and C_VideoOptions.SetGameWindowSize then
+							local ok = pcall(C_VideoOptions.SetGameWindowSize, tonumber(x), tonumber(y))
+							if ok then
+								return
+							end
+						end
+						SetCVar("gxFullscreenResolution", value)
 					end,
 					get = function(info)
-						return GetCurrentResolution()
+						return get_current_resolution()
 					end,
 					confirm = true,
 				},
