@@ -20,15 +20,16 @@ local function get_order()
 end
 
 local function cvars_values(info)
+	wipe(tb)
 	local tt = ControlPanel.db.profile[info[1]]
 	if tt then
-		wipe(tb)
-		local k,v
-		for k,v in pairs(ControlPanel.db.profile[info[1]]) do
-			tb[k] = k.." : "..tostring(v)
+		for k,v in pairs(tt) do
+			if type(k) == "string" and k ~= "shared_media" then
+				tb[k] = k.." : "..tostring(v)
+			end
 		end
-		return tb
 	end
+	return tb
 end
 
 local Custom
@@ -84,10 +85,15 @@ function ControlPanel_Options:CreateCustom(o)
 					type = "multiselect",
 					order = get_order(),
 					values = cvars_values,
-					set = function(info,val)
-						ControlPanel:FireCVarInstance(info[1],val)
+					set = function(info,key,value)
+						if value then
+							ControlPanel:FireCVarInstance(info[1], key)
+							ControlPanel_Options:notify_change()
+						end
 					end,
-					get = function(info)end,
+					get = function(info, key)
+						return false
+					end,
 					width = "full",
 				}
 			}

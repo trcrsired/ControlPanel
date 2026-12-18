@@ -1,7 +1,7 @@
 local LibStub = LibStub
 local AceAddon = LibStub("AceAddon-3.0")
 local ControlPanel = AceAddon:GetAddon("ControlPanel")
-local ControlPanel_Options = AceAddon:NewAddon("ControlPanel_Options")
+local ControlPanel_Options = AceAddon:NewAddon("ControlPanel_Options", "AceEvent-3.0")
 
 ControlPanel_Options.option_table =
 {
@@ -43,6 +43,9 @@ function ControlPanel_Options.get_cvar_number(c)
 end
 
 function ControlPanel_Options.set_function_common(info,val)
+	if type(val) == "boolean" then
+		val = val and "1" or "0"
+	end
 	SetCVar(info[#info],val)
 end
 
@@ -106,23 +109,18 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 		return
 	end
 	if minval == nil or maxval == nil then
-		return
-		{
+		return {
 			name = nm,
 			desc = dsc,
 			type = "input",
 			set = function(info,val)
 				local t = tonumber(val)
 				if t then
-					if minval ~= nil then
-						if t < minval then
-							return
-						end
+					if minval ~= nil and t < minval then
+						return
 					end
-					if maxval ~= nil then
-						if maxval < t then
-							return
-						end
+					if maxval ~= nil and maxval < t then
+						return
 					end
 					SetCVar(info[#info],t)
 				end
@@ -130,6 +128,9 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 			get = ControlPanel_Options.get_function_common,
 			width = "full",
 		}
+	end
+	if stepval == nil then
+		stepval = (maxval - minval) <= 10 and 0.01 or 1
 	end
 	return {
 		name = nm,
@@ -140,7 +141,8 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_function_number_common,
 		width = "full",
-		step = stepval
+		step = stepval,
+		bigStep = stepval * 10,
 	}
 end
 
@@ -197,24 +199,20 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 	if nm == nil then
 		return
 	end
+	wdt = wdt or "full"
 	if minval == nil or maxval == nil then
-		return
-		{
+		return {
 			name = nm,
 			desc = dsc,
 			type = "input",
 			set = function(info,val)
 				local t = tonumber(val)
 				if t then
-					if minval ~= nil then
-						if t < minval then
-							return
-						end
+					if minval ~= nil and t < minval then
+						return
 					end
-					if maxval ~= nil then
-						if maxval < t then
-							return
-						end
+					if maxval ~= nil and maxval < t then
+						return
 					end
 					ControlPanel:SetCVarInstance(info[1],info[#info],t)
 				end
@@ -222,6 +220,9 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 			get = ControlPanel_Options.get_function_number_instance,
 			width = wdt,
 		}
+	end
+	if stepval == nil then
+		stepval = (maxval - minval) <= 10 and 0.01 or 1
 	end
 	return {
 		name = nm,
@@ -232,7 +233,8 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_function_number_instance,
 		width = wdt,
-		step = stepval
+		step = stepval,
+		bigStep = stepval * 10,
 	}
 end
 

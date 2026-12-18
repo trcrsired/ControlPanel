@@ -22,12 +22,16 @@ local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 local GetAddOnInfo = C_AddOns.GetAddOnInfo
 
 function ControlPanel:OnInitialize()
-	SetCVar("RAIDSettingsEnabled",false)
 	self.db = LibStub("AceDB-3.0"):New("ControlPanelDB",{profile = {}},true)
 	self:RegisterChatCommand("ControlPanel", "ChatCommand")
 	self:RegisterChatCommand("CP", "ChatCommand")
+	self:RegisterChatCommand("cvar", "CVarCommand")
 	self:RegisterEvent("PLAYER_ENTERING_WORLD")
 	self:RegisterEvent("PLAYER_UPDATE_RESTING","PLAYER_ENTERING_WORLD")
+end
+
+function ControlPanel:CVarCommand(input)
+	self:ChatCommand("cvar")
 end
 
 function ControlPanel:ChatCommand(input)

@@ -37,7 +37,11 @@ local pairs = pairs
 local function deep_copy(t)
 	local tb = {}
 	for k,v in pairs(t) do
-		tb[k] = v
+		if type(v) == "table" then
+			tb[k] = deep_copy(v)
+		else
+			tb[k] = v
+		end
 	end
 	return tb
 end

@@ -6,6 +6,83 @@ local ControlPanel_Options = AceAddon:GetAddon("ControlPanel_Options")
 local L = AceLocale:GetLocale("ControlPanel_Options")
 local string_format = string.format
 
+-- Fallbacks for localization constants that may have been removed in newer clients.
+local function G(key, fallback)
+	local value = _G[key]
+	if value == nil or value == "" then
+		return fallback
+	end
+	return value
+end
+local VIDEO_OPTIONS_NONE = G("VIDEO_OPTIONS_NONE", "Disabled")
+local ANTIALIASING_FXAA_LOW = G("ANTIALIASING_FXAA_LOW", "FXAA Low")
+local ANTIALIASING_FXAA_HIGH = G("ANTIALIASING_FXAA_HIGH", "FXAA High")
+local ANTIALIASING_CMAA = G("ANTIALIASING_CMAA", "CMAA")
+local RESAMPLE_QUALITY_BILINEAR = G("RESAMPLE_QUALITY_BILINEAR", "Bilinear")
+local RESAMPLE_QUALITY_BICUBIC = G("RESAMPLE_QUALITY_BICUBIC", "Bicubic")
+local ADVANCED_ANTIALIASING_MSAA_FORMAT = G("ADVANCED_ANTIALIASING_MSAA_FORMAT", "%dx MSAA")
+local GRAPHICS_LABEL = G("GRAPHICS_LABEL", "Graphics")
+local SHOW_HD_MODELS_TEXT = G("SHOW_HD_MODELS_TEXT", "Show HD Models")
+local OPTION_TOOLTIP_SHOW_HD_MODELS = G("OPTION_TOOLTIP_SHOW_HD_MODELS", "Show high definition models.")
+local USE_UISCALE = G("USE_UISCALE", "Use UI Scale")
+local OPTION_TOOLTIP_USE_UISCALE = G("OPTION_TOOLTIP_USE_UISCALE", "Use the UI scale slider.")
+local UI_SCALE = G("UI_SCALE", "UI Scale")
+local OPTION_TOOLTIP_UI_SCALE = G("OPTION_TOOLTIP_UI_SCALE", "Scale of the user interface.")
+local ANTIALIASING = G("ANTIALIASING", "Anti-Aliasing")
+local OPTION_TOOLTIP_ANTIALIASING = G("OPTION_TOOLTIP_ANTIALIASING", "Anti-aliasing options.")
+local POSTPROCESS_ANTI_ALIASING = G("POSTPROCESS_ANTI_ALIASING", "Post-Process Anti-Aliasing")
+local OPTION_TOOLTIP_ADVANCED_PPAA = G("OPTION_TOOLTIP_ADVANCED_PPAA", "Post-process anti-aliasing mode.")
+local MULTISAMPLE_ANTIALIASING = G("MULTISAMPLE_ANTIALIASING", "Multisample Anti-Aliasing")
+local OPTION_TOOLTIP_ADVANCED_MSAA = G("OPTION_TOOLTIP_ADVANCED_MSAA", "Multisample anti-aliasing quality.")
+local MULTISAMPLE_ALPHA_TEST = G("MULTISAMPLE_ALPHA_TEST", "Multisample Alpha Test")
+local OPTION_TOOLTIP_MULTISAMPLE_ALPHA_TEST = G("OPTION_TOOLTIP_MULTISAMPLE_ALPHA_TEST", "Enable alpha testing with MSAA.")
+local RENDER_SCALE = G("RENDER_SCALE", "Render Scale")
+local OPTION_TOOLTIP_RENDER_SCALE = G("OPTION_TOOLTIP_RENDER_SCALE", "Render scale.")
+local RESAMPLE_QUALITY = G("RESAMPLE_QUALITY", "Resample Quality")
+local OPTION_TOOLTIP_RESAMPLE_QUALITY = G("OPTION_TOOLTIP_RESAMPLE_QUALITY", "Resampling quality.")
+local TEXTURES_SUBHEADER = G("TEXTURES_SUBHEADER", "Textures")
+local TEXTURE_DETAIL = G("TEXTURE_DETAIL", "Texture Resolution")
+local OPTION_TOOLTIP_TEXTURE_DETAIL = G("OPTION_TOOLTIP_TEXTURE_DETAIL", "Texture resolution.")
+local ANISOTROPIC = G("ANISOTROPIC", "Anisotropic Filtering")
+local OPTION_TOOLTIP_ANISOTROPIC = G("OPTION_TOOLTIP_ANISOTROPIC", "Anisotropic filtering quality.")
+local PROJECTED_TEXTURES = G("PROJECTED_TEXTURES", "Projected Textures")
+local OPTION_TOOLTIP_PROJECTED_TEXTURES = G("OPTION_TOOLTIP_PROJECTED_TEXTURES", "Projected textures.")
+local ENVIRONMENT_SUBHEADER = G("ENVIRONMENT_SUBHEADER", "Environment")
+local FARCLIP = G("FARCLIP", "View Distance")
+local OPTION_TOOLTIP_FARCLIP = G("OPTION_TOOLTIP_FARCLIP", "View distance.")
+local ENVIRONMENT_DETAIL = G("ENVIRONMENT_DETAIL", "Environment Detail")
+local OPTION_TOOLTIP_ENVIRONMENT_DETAIL = G("OPTION_TOOLTIP_ENVIRONMENT_DETAIL", "Environment detail.")
+local GROUND_CLUTTER = G("GROUND_CLUTTER", "Ground Clutter")
+local OPTION_TOOLTIP_GROUND_CLUTTER = G("OPTION_TOOLTIP_GROUND_CLUTTER", "Ground clutter density.")
+local EFFECTS_SUBHEADER = G("EFFECTS_SUBHEADER", "Effects")
+local GAMMA = G("GAMMA", "Gamma")
+local OPTION_TOOLTIP_GAMMA = G("OPTION_TOOLTIP_GAMMA", "Gamma correction.")
+local SHADOW_QUALITY = G("SHADOW_QUALITY", "Shadow Quality")
+local OPTION_TOOLTIP_SHADOW_QUALITY = G("OPTION_TOOLTIP_SHADOW_QUALITY", "Shadow quality.")
+local LIQUID_DETAIL = G("LIQUID_DETAIL", "Liquid Detail")
+local OPTION_TOOLTIP_LIQUID_DETAIL = G("OPTION_TOOLTIP_LIQUID_DETAIL", "Liquid detail.")
+local SUNSHAFTS = G("SUNSHAFTS", "Sunshafts")
+local OPTION_TOOLTIP_SUNSHAFTS = G("OPTION_TOOLTIP_SUNSHAFTS", "Sunshafts quality.")
+local PARTICLE_DENSITY = G("PARTICLE_DENSITY", "Particle Density")
+local OPTION_TOOLTIP_PARTICLE_DENSITY = G("OPTION_TOOLTIP_PARTICLE_DENSITY", "Particle density.")
+local SSAO_LABEL = G("SSAO_LABEL", "SSAO")
+local OPTION_TOOLTIP_SSAO = G("OPTION_TOOLTIP_SSAO", "SSAO quality.")
+local DEPTH_EFFECTS = G("DEPTH_EFFECTS", "Depth Effects")
+local OPTION_TOOLTIP_DEPTH_EFFECTS = G("OPTION_TOOLTIP_DEPTH_EFFECTS", "Depth effects quality.")
+local LIGHTING_QUALITY = G("LIGHTING_QUALITY", "Lighting Quality")
+local OPTION_TOOLTIP_LIGHTING_QUALITY = G("OPTION_TOOLTIP_LIGHTING_QUALITY", "Lighting quality.")
+local OUTLINE_MODE = G("OUTLINE_MODE", "Outline Mode")
+local OPTION_TOOLTIP_OUTLINE_MODE = G("OPTION_TOOLTIP_OUTLINE_MODE", "Outline mode.")
+local WEATHER_DETAIL = G("WEATHER_DETAIL", "Weather Detail")
+local OPTION_TOOLTIP_WEATHER_DETAIL = G("OPTION_TOOLTIP_WEATHER_DETAIL", "Weather detail.")
+local COMPUTE_EFFECTS = G("COMPUTE_EFFECTS", "Compute Effects")
+local OPTION_TOOLTIP_COMPUTE_EFFECTS = G("OPTION_TOOLTIP_COMPUTE_EFFECTS", "Compute effects quality.")
+local MAXFPS = G("MAXFPS", "Max Foreground FPS")
+local OPTION_MAXFPS = G("OPTION_MAXFPS", "Maximum foreground frames per second (0 = unlimited).")
+local MAXFPSBK = G("MAXFPSBK", "Max Background FPS")
+local OPTION_MAXFPSBK = G("OPTION_MAXFPSBK", "Maximum background frames per second (0 = unlimited).")
+local QUALITY = G("QUALITY", "Quality")
+
 local post_process_anti_aliasings = {VIDEO_OPTIONS_NONE,ANTIALIASING_FXAA_LOW,ANTIALIASING_FXAA_HIGH,ANTIALIASING_CMAA}
 local resample_qualities = {RESAMPLE_QUALITY_BILINEAR,RESAMPLE_QUALITY_BICUBIC}
 local screenshot_formats = { jpg = "jpg", jpeg = "jpeg", tga = "tga"}
@@ -23,7 +100,6 @@ local Graphics =
 {
 	name = GRAPHICS_LABEL,
 	type = "group",
-	order = o,
 	args =
 	{
 		hdPlayerModels = create_bool_config_instance(SHOW_HD_MODELS_TEXT,OPTION_TOOLTIP_SHOW_HD_MODELS),
@@ -195,5 +271,6 @@ local Graphics =
 
 ControlPanel_Options.Graphics = Graphics
 function ControlPanel_Options:CreateGraphics(o)
+	Graphics.order = o
 	return Graphics
 end

@@ -1,7 +1,11 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\FrameXML\UI.xsd">
+	<Script file="Util.lua"/>
 	<Script file="Global.lua"/>
 	<Script file="Interface.lua"/>
+	<Script file="Advanced.lua"/>
+	<Script file="Blizzard.lua"/>
+	<Script file="CVarBrowser.lua"/>
 	<Script file="graphics_quality.lua"/>
 	<Script file="Graphics.lua"/>
 	<Script file="Network.lua"/>
