@@ -106,8 +106,7 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 		return
 	end
 	if minval == nil or maxval == nil then
-		return
-		{
+		return {
 			name = nm,
 			desc = dsc,
 			type = "input",
@@ -197,9 +196,9 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 	if nm == nil then
 		return
 	end
+	wdt = wdt or "full"
 	if minval == nil or maxval == nil then
-		return
-		{
+		return {
 			name = nm,
 			desc = dsc,
 			type = "input",

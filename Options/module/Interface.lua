@@ -9,6 +9,29 @@ local create_bool_config = ControlPanel_Options.create_bool_config
 local create_bool_config_not = ControlPanel_Options.create_bool_config_not
 local create_range_config = ControlPanel_Options.create_range_config
 
+local function get_cvar_number_safe(cvar, default)
+	local value
+	local getter = (C_CVar and C_CVar.GetCVar) or GetCVar
+	if getter then
+		local ok, raw = pcall(getter, cvar)
+		if ok then
+			value = tonumber(raw)
+		end
+	end
+	if value == nil then
+		local defaultGetter = (C_CVar and C_CVar.GetCVarDefault) or GetCVarDefault
+		if defaultGetter then
+			local ok, raw = pcall(defaultGetter, cvar)
+			if ok then
+				value = tonumber(raw)
+			end
+		end
+	end
+	if value == nil then
+		value = default
+	end
+	return value
+end
 
 local NameplateMakeLarger_config
 local NameplateScale_config
@@ -31,17 +54,19 @@ NameplateMakeLarger_config = {
 		end
 	end,
 	get = function(info)
-		local horizontalscale = GetCVar("NamePlateHorizontalScale")
-		local verticalscale = GetCVar("NamePlateVerticalScale")
-		local classificationscale = GetCVar("NamePlateClassificationScale")
-		local ApproximatelyEqual = ApproximatelyEqual
-		if ApproximatelyEqual(horizontalscale,1.4) and
-			ApproximatelyEqual(verticalscale,2.7) and
-			ApproximatelyEqual(classificationscale,1.25) then
+		local horizontalscale = get_cvar_number_safe("NamePlateHorizontalScale", 1)
+		local verticalscale = get_cvar_number_safe("NamePlateVerticalScale", 1)
+		local classificationscale = get_cvar_number_safe("NamePlateClassificationScale", 1)
+		local function approx(a, b)
+			return math.abs(a - b) < 0.001
+		end
+		if approx(horizontalscale,1.4) and
+			approx(verticalscale,2.7) and
+			approx(classificationscale,1.25) then
 			return true
-		elseif ApproximatelyEqual(horizontalscale,1) and
-			ApproximatelyEqual(verticalscale,1) and
-			ApproximatelyEqual(classificationscale,1) then
+		elseif approx(horizontalscale,1) and
+			approx(verticalscale,1) and
+			approx(classificationscale,1) then
 			return false
 		end
 	end,
@@ -62,11 +87,42 @@ NameplateScale_config =
 	{
 		MakeLarger = NameplateMakeLarger_config2,
 		NamePlateHorizontalScale =
-		create_range_config(L.Horizontal,nil,1,nil),
+		{
+			name = L.Horizontal,
+			type = "range",
+			min = 0.2, max = 3, step = 0.01, width = "full",
+			get = function()
+				return get_cvar_number_safe("NamePlateHorizontalScale", 1)
+			end,
+			set = function(info, value)
+				SetCVar("NamePlateHorizontalScale", value)
+			end,
+		},
 		NamePlateVerticalScale =
-		create_range_config(L.Vertical,nil,1,nil),
+		{
+			name = L.Vertical,
+			type = "range",
+			min = 0.2, max = 3, step = 0.01, width = "full",
+			get = function()
+				return get_cvar_number_safe("NamePlateVerticalScale", 1)
+			end,
+			set = function(info, value)
+				SetCVar("NamePlateVerticalScale", value)
+			end,
+		},
 		NamePlateClassificationScale =
-		create_range_config(L.Classification,L.NamePlateClassificationScale_desc,1,nil)
+		{
+			name = L.Classification,
+			desc = L.NamePlateClassificationScale_desc,
+			type = "range",
+			min = 0.2, max = 3, step = 0.01, width = "full",
+			get = function()
+				return get_cvar_number_safe("NamePlateClassificationScale", 1)
+			end,
+			set = function(info, value)
+				SetCVar("NamePlateClassificationScale", value)
+			end,
+		},
 	}
 }
 
@@ -263,7 +319,18 @@ local Interface =
 				nameplateResourceOnTarget =
 				create_bool_config(DISPLAY_PERSONAL_RESOURCE_ON_ENEMY,OPTION_TOOLTIP_DISPLAY_PERSONAL_RESOURCE_ON_ENEMY),
 				nameplateMaxDistance =
-				create_range_config(nameplateMaxDistance_name,nameplateMaxDistance_desc),
+				{
+					name = nameplateMaxDistance_name or "Nameplate Distance",
+					desc = nameplateMaxDistance_desc,
+					type = "range",
+					min = 5, max = 100, step = 1, width = "full",
+					get = function()
+						return get_cvar_number_safe("nameplateMaxDistance", 50)
+					end,
+					set = function(info, value)
+						SetCVar("nameplateMaxDistance", value)
+					end,
+				},
 				MakeLarger = NameplateMakeLarger_config,
 			}
 
