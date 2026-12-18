@@ -4,6 +4,7 @@ local ControlPanel_Options = AceAddon:GetAddon("ControlPanel_Options")
 local U = ControlPanel_Options
 
 U.CVarMeta = U.CVarMeta or {}
+local blizzardBuilt = false
 
 local function resolve_tooltip(tooltip)
 	if type(tooltip) == "function" then
@@ -531,7 +532,7 @@ local function rebuild_blizzard_settings()
 				U.notify_change()
 			end,
 		}
-		root._built = false
+		blizzardBuilt = false
 		return false
 	end
 
@@ -562,7 +563,7 @@ local function rebuild_blizzard_settings()
 			U.notify_change()
 		end,
 	}
-	root._built = true
+	blizzardBuilt = true
 	return true
 end
 
@@ -571,7 +572,7 @@ function ControlPanel_Options:EnsureBlizzardSettings(force)
 	if not root then
 		return
 	end
-	if force or not root._built then
+	if force or not blizzardBuilt then
 		rebuild_blizzard_settings()
 	end
 end
