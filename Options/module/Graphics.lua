@@ -310,8 +310,8 @@ do
 		end
 		if has_cvar("graphicsSpellDensity") then
 			effects.graphicsSpellDensity = create_range_config_instance_width(
-				global_string("SPELL_DENSITY", "Spell Density"),
-				nil,
+				SPELL_DENSITY or global_string("SPELL_DENSITY", "Spell Density"),
+				OPTION_TOOLTIP_SPELL_DENSITY,
 				0, 2, 1)
 		end
 		if has_cvar("graphicsPBRLiquidDetail") then
