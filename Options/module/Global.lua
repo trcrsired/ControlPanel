@@ -24,49 +24,22 @@ end
 local string_upper = string.upper
 local RestartGx = RestartGx
 local languages = {deDE="deDE",enUS="enUS",esES="esES",esMX="esMX",frFR="frFR",itIT="itIT",koKR="koKR",ptBR="ptBR",ruRU="ruRU",zhCN="zhCN",zhTW="zhTW"}
-local graphicsAPIs = {}
-do
-	local ok, apis = pcall(GetGraphicsAPIs)
-	if ok and type(apis) == "table" then
-		for _, api in ipairs(apis) do
-			if type(api) == "string" then
-				graphicsAPIs[string.lower(api)] = api
-			end
-		end
-	end
-end
+local graphicsAPIs = { GetGraphicsAPIs() }
 
 local function get_screen_resolutions()
-	local tb = {}
-	if type(GetScreenResolutions) == "function" then
-		local ok, list = pcall(function() return { GetScreenResolutions() } end)
-		if ok then
-			for _, r in ipairs(list) do
-				if type(r) == "string" and r ~= "" then
-					tb[r] = r
-				end
-			end
+	local GetScreenResolutions = GetScreenResolutions
+	if GetScreenResolutions then
+		return { GetScreenResolutions() }
+	else
+		local ret = C_VideoOptions.GetGameWindowSizes(1,1)
+		local tb = {}
+		for i=1,#ret do
+			local reti = ret[i]
+			local x,y = reti.x,reti.y
+			tb[i] = x.."x"..y
 		end
+		return tb
 	end
-	if next(tb) == nil and C_VideoOptions and C_VideoOptions.GetGameWindowSizes then
-		local ok, list = pcall(C_VideoOptions.GetGameWindowSizes, 1, true)
-		if ok and type(list) == "table" then
-			for _, reti in ipairs(list) do
-				if type(reti) == "table" and reti.x and reti.y then
-					local r = string_format("%.0fx%.0f", reti.x, reti.y)
-					tb[r] = r
-				end
-			end
-		end
-	end
-	local current = GetCVar("gxFullscreenResolution")
-	if current and current ~= "" then
-		tb[current] = current
-	end
-	if next(tb) == nil then
-		tb["0x0"] = "0x0"
-	end
-	return tb
 end
 
 local resolutions = get_screen_resolutions()
@@ -136,13 +109,12 @@ local Global =
 					name = RESOLUTION,
 					desc = OPTION_TOOLTIP_RESOLUTION,
 					type = "select",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = resolutions,
 					set = function(info,val)
-						SetCVar("gxFullscreenResolution", resolutions[val] or val)
+						SetCVar("gxFullscreenResolution",resolutions[val])
 					end,
 					get = function(info)
-						return GetCVar("gxFullscreenResolution")
+						return GetCurrentResolution()
 					end,
 					confirm = true,
 				},
@@ -166,7 +138,6 @@ local Global =
 					order = get_order(),
 					name = VIDEO_OPTIONS_WINDOWED,
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxWindow",val)
 					end,
@@ -180,7 +151,6 @@ local Global =
 					order = get_order(),
 					name = VIDEO_OPTIONS_FULLSCREEN,
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxMaximize",val)
 					end,
@@ -195,7 +165,6 @@ local Global =
 					name = VERTICAL_SYNC,
 					desc = OPTION_TOOLTIP_VERTICAL_SYNC,
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxVSync",val)
 					end,
@@ -211,7 +180,6 @@ local Global =
 					name = TRIPLE_BUFFER,
 					desc = OPTION_TOOLTIP_TRIPLE_BUFFER,
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxTripleBuffer",val)
 					end,
@@ -226,7 +194,6 @@ local Global =
 					name = FIX_LAG,
 					desc = OPTION_TOOLTIP_FIX_LAG,
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxFixLag",val)
 					end,
@@ -241,7 +208,6 @@ local Global =
 					name = HARDWARE_CURSOR,
 					desc = OPTION_TOOLTIP_HARDWARE_CURSOR,
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxCursor",val)
 					end,
@@ -256,20 +222,12 @@ local Global =
 					name = GXAPI,
 					desc = OPTION_TOOLTIP_GXAPI,
 					type = "select",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = graphicsAPIs,
 					set = function(info,val)
-						SetCVar("gxApi", graphicsAPIs[val] or val)
+						SetCVar("gxApi",graphicsAPIs[val])
 					end,
 					get = function(info)
-						local current = string.lower(GetCVar("gxApi") or "")
-						if graphicsAPIs[current] then
-							return current
-						end
-						for key in pairs(graphicsAPIs) do
-							return key
-						end
-						return current
+						return tablefind(graphicsAPIs,GetCVar("gxApi"))
 					end,
 					confirm = true,
 				},
@@ -278,7 +236,6 @@ local Global =
 					order = get_order(),
 					name = L["Violence Level"],
 					type = "range",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					min = 0,
 					max = 5,
 					step = 1,
@@ -311,7 +268,7 @@ local Global =
 				portal = 
 				{
 					order = get_order(),
-					name = string_format(L["Portal : %s"],string_upper(GetCVar("portal") or "")),
+					name = string_format(L["Portal : %s"],string_upper(GetCVar("portal"))),
 					type = "description",
 					fontSize = "large",
 					width = "full",
@@ -321,7 +278,6 @@ local Global =
 					order = get_order(),
 					name = LOCALE_TEXT_LABEL,
 					type = "select",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = languages,
 					set = function(info,val)
 						SetCVar("textLocale",val)
@@ -337,7 +293,6 @@ local Global =
 					name = LOCALE_AUDIO_LABEL,
 					desc = OPTION_TOOLTIP_AUDIO_LOCALE,
 					type = "select",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = languages,
 					set = function(info,val)
 						SetCVar("audioLocale",val)
@@ -353,7 +308,6 @@ local Global =
 					name = L["Show the Censorship Models in China"],
 					desc = L["Mainly for Undead models with no bones sticking out."],
 					type = "toggle",
-					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("overrideArchive",val)
 					end,

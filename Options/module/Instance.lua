@@ -37,33 +37,9 @@ local pairs = pairs
 local function deep_copy(t)
 	local tb = {}
 	for k,v in pairs(t) do
-		if type(v) == "table" then
-			tb[k] = deep_copy(v)
-		else
-			tb[k] = v
-		end
+		tb[k] = v
 	end
 	return tb
-end
-
--- Add current Blizzard Settings categories to every instance profile while
--- keeping ControlPanel's original per-zone Graphics/Network/Script/Custom
--- groups intact. Options are backed by ControlPanel profile storage.
-do
-	local legacy_names = {}
-	for name in pairs({ Graphics = true, Network = true }) do
-		local legacy = temp_settings[name]
-		if legacy and legacy.name then
-			legacy_names[legacy.name] = true
-		end
-	end
-	local blizzard_categories = ControlPanel_Options:BuildBlizzardProfileCategories(10) or {}
-	for key, group in pairs(blizzard_categories) do
-		if legacy_names[group.name] then
-			group.name = tostring(group.name) .. " (Blizzard)"
-		end
-		temp_settings[key] = group
-	end
 end
 
 local settings = deep_copy(temp_settings)

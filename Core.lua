@@ -21,67 +21,6 @@ function ControlPanel:UpdateWorld(t)
 			end
 		end
 	end
-	local overrides = self.db.profile.proxy_overrides
-	local tOverrides = overrides and overrides[t]
-	if tOverrides then
-		local keys = {}
-		for variable in pairs(tOverrides) do
-			keys[#keys + 1] = variable
-		end
-		table.sort(keys)
-		for _, variable in ipairs(keys) do
-			self:ApplyProxy(variable, tOverrides[variable])
-		end
-	end
-end
-
-function ControlPanel:ApplyProxy(variable, value)
-	local setting = self.proxySettings and self.proxySettings[variable]
-	if not setting then
-		return false
-	end
-	local ok = pcall(function()
-		setting:SetValue(value, true)
-	end)
-	return ok
-end
-
-function ControlPanel:GetProxyInstance(t, variable)
-	if t ~= "temp" then
-		local overrides = self.db.profile.proxy_overrides
-		local tOverrides = overrides and overrides[t]
-		if tOverrides and tOverrides[variable] ~= nil then
-			return tOverrides[variable]
-		end
-	end
-	local setting = self.proxySettings and self.proxySettings[variable]
-	if setting then
-		local ok, value = pcall(function()
-			return setting:GetValue()
-		end)
-		if ok then
-			return value
-		end
-	end
-	return nil
-end
-
-function ControlPanel:SetProxyInstance(t, variable, value)
-	local profile = self.db.profile
-	local overrides = profile.proxy_overrides
-	if not overrides then
-		overrides = {}
-		profile.proxy_overrides = overrides
-	end
-	local tOverrides = overrides[t]
-	if not tOverrides then
-		tOverrides = {}
-		overrides[t] = tOverrides
-	end
-	tOverrides[variable] = value
-	if t == "temp" or self:GetProfileType() == t then
-		self:ApplyProxy(variable, value)
-	end
 end
 
 function ControlPanel:OnEnable()
@@ -120,14 +59,16 @@ end
 
 function ControlPanel:SetCVarInstance(t,key,value)
 	local sdpt = self.db.profile[t]
-	if sdpt == nil then
-		sdpt = {}
-		self.db.profile[t] = sdpt
-	end
-	if t == "temp" or self:GetProfileType() == t then
+	if t=="temp" or sdpt == nil then
 		SetCVar(key,value)
+		sdpt = {[key]=value}
+		self.db.profile[t] = sdpt
+	else
+		if self:GetProfileType() == t then
+			SetCVar(key,value)
+		end
+		sdpt[key] = value
 	end
-	sdpt[key] = value
 	if next(sdpt) == nil then
 		self.db.profile[t] = nil
 	end

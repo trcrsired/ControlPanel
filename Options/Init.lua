@@ -1,7 +1,7 @@
 local LibStub = LibStub
 local AceAddon = LibStub("AceAddon-3.0")
 local ControlPanel = AceAddon:GetAddon("ControlPanel")
-local ControlPanel_Options = AceAddon:NewAddon("ControlPanel_Options", "AceEvent-3.0")
+local ControlPanel_Options = AceAddon:NewAddon("ControlPanel_Options")
 
 ControlPanel_Options.option_table =
 {
@@ -43,9 +43,6 @@ function ControlPanel_Options.get_cvar_number(c)
 end
 
 function ControlPanel_Options.set_function_common(info,val)
-	if type(val) == "boolean" then
-		val = val and "1" or "0"
-	end
 	SetCVar(info[#info],val)
 end
 
@@ -76,13 +73,6 @@ function ControlPanel_Options.get_function_number_common(info)
 	return 0
 end
 
-local function missing_cvar(info)
-	if ControlPanel_Options.cvar_exists then
-		return not ControlPanel_Options.cvar_exists(info[#info])
-	end
-	return false
-end
-
 function ControlPanel_Options.create_bool_config(nm,des)
 	if nm == nil then
 		return
@@ -93,7 +83,6 @@ function ControlPanel_Options.create_bool_config(nm,des)
 		type = "toggle",
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_bool_function_common,
-		hidden = missing_cvar,
 		width = "full",
 	}
 end
@@ -108,7 +97,6 @@ function ControlPanel_Options.create_bool_config_not(nm,des)
 		type = "toggle",
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_bool_function_common_not,
-		hidden = missing_cvar,
 		width = "full",
 	}
 end
@@ -118,29 +106,30 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 		return
 	end
 	if minval == nil or maxval == nil then
-		return {
+		return
+		{
 			name = nm,
 			desc = dsc,
 			type = "input",
 			set = function(info,val)
 				local t = tonumber(val)
 				if t then
-					if minval ~= nil and t < minval then
-						return
+					if minval ~= nil then
+						if t < minval then
+							return
+						end
 					end
-					if maxval ~= nil and maxval < t then
-						return
+					if maxval ~= nil then
+						if maxval < t then
+							return
+						end
 					end
 					SetCVar(info[#info],t)
 				end
 			end,
 			get = ControlPanel_Options.get_function_common,
-			hidden = missing_cvar,
 			width = "full",
 		}
-	end
-	if stepval == nil then
-		stepval = (maxval - minval) <= 10 and 0.01 or 1
 	end
 	return {
 		name = nm,
@@ -150,10 +139,8 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 		max = maxval,
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_function_number_common,
-		hidden = missing_cvar,
 		width = "full",
-		step = stepval,
-		bigStep = stepval * 10,
+		step = stepval
 	}
 end
 
@@ -183,7 +170,6 @@ function ControlPanel_Options.create_bool_config_instance_width(nm,des,wdh)
 		type = "toggle",
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_bool_function_instance,
-		hidden = missing_cvar,
 		width = wdh,
 	}
 end
@@ -211,31 +197,31 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 	if nm == nil then
 		return
 	end
-	wdt = wdt or "full"
 	if minval == nil or maxval == nil then
-		return {
+		return
+		{
 			name = nm,
 			desc = dsc,
 			type = "input",
 			set = function(info,val)
 				local t = tonumber(val)
 				if t then
-					if minval ~= nil and t < minval then
-						return
+					if minval ~= nil then
+						if t < minval then
+							return
+						end
 					end
-					if maxval ~= nil and maxval < t then
-						return
+					if maxval ~= nil then
+						if maxval < t then
+							return
+						end
 					end
 					ControlPanel:SetCVarInstance(info[1],info[#info],t)
 				end
 			end,
 			get = ControlPanel_Options.get_function_number_instance,
-			hidden = missing_cvar,
 			width = wdt,
 		}
-	end
-	if stepval == nil then
-		stepval = (maxval - minval) <= 10 and 0.01 or 1
 	end
 	return {
 		name = nm,
@@ -245,10 +231,8 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 		max = maxval,
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_function_number_instance,
-		hidden = missing_cvar,
 		width = wdt,
-		step = stepval,
-		bigStep = stepval * 10,
+		step = stepval
 	}
 end
 
@@ -266,7 +250,6 @@ function ControlPanel_Options.create_select_config_instance_width(nm,dsc,vls,wdt
 		type = "select",
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_function_instance,
-		hidden = missing_cvar,
 		width = wdt,
 		values = vls
 	}
@@ -294,7 +277,6 @@ function ControlPanel_Options.create_select_config_instance_width_zero_start(nm,
 		type = "select",
 		set = setzerostartcvarinstance,
 		get = getzerostartcvarinstance,
-		hidden = missing_cvar,
 		width = wdt,
 		values = vls
 	}
