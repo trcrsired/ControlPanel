@@ -3,7 +3,6 @@
 	<Script file="Util.lua"/>
 	<Script file="Global.lua"/>
 	<Script file="Interface.lua"/>
-	<Script file="Advanced.lua"/>
 	<Script file="Blizzard.lua"/>
 	<Script file="CVarBrowser.lua"/>
 	<Script file="graphics_quality.lua"/>

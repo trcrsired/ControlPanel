@@ -136,6 +136,7 @@ local Global =
 					name = RESOLUTION,
 					desc = OPTION_TOOLTIP_RESOLUTION,
 					type = "select",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = resolutions,
 					set = function(info,val)
 						SetCVar("gxFullscreenResolution", resolutions[val] or val)
@@ -165,6 +166,7 @@ local Global =
 					order = get_order(),
 					name = VIDEO_OPTIONS_WINDOWED,
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxWindow",val)
 					end,
@@ -178,6 +180,7 @@ local Global =
 					order = get_order(),
 					name = VIDEO_OPTIONS_FULLSCREEN,
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxMaximize",val)
 					end,
@@ -192,6 +195,7 @@ local Global =
 					name = VERTICAL_SYNC,
 					desc = OPTION_TOOLTIP_VERTICAL_SYNC,
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxVSync",val)
 					end,
@@ -207,6 +211,7 @@ local Global =
 					name = TRIPLE_BUFFER,
 					desc = OPTION_TOOLTIP_TRIPLE_BUFFER,
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxTripleBuffer",val)
 					end,
@@ -221,6 +226,7 @@ local Global =
 					name = FIX_LAG,
 					desc = OPTION_TOOLTIP_FIX_LAG,
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxFixLag",val)
 					end,
@@ -235,6 +241,7 @@ local Global =
 					name = HARDWARE_CURSOR,
 					desc = OPTION_TOOLTIP_HARDWARE_CURSOR,
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("gxCursor",val)
 					end,
@@ -249,6 +256,7 @@ local Global =
 					name = GXAPI,
 					desc = OPTION_TOOLTIP_GXAPI,
 					type = "select",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = graphicsAPIs,
 					set = function(info,val)
 						SetCVar("gxApi", graphicsAPIs[val] or val)
@@ -270,6 +278,7 @@ local Global =
 					order = get_order(),
 					name = L["Violence Level"],
 					type = "range",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					min = 0,
 					max = 5,
 					step = 1,
@@ -312,6 +321,7 @@ local Global =
 					order = get_order(),
 					name = LOCALE_TEXT_LABEL,
 					type = "select",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = languages,
 					set = function(info,val)
 						SetCVar("textLocale",val)
@@ -327,6 +337,7 @@ local Global =
 					name = LOCALE_AUDIO_LABEL,
 					desc = OPTION_TOOLTIP_AUDIO_LOCALE,
 					type = "select",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					values = languages,
 					set = function(info,val)
 						SetCVar("audioLocale",val)
@@ -342,6 +353,7 @@ local Global =
 					name = L["Show the Censorship Models in China"],
 					desc = L["Mainly for Undead models with no bones sticking out."],
 					type = "toggle",
+					hidden = function(info) return not ControlPanel_Options.cvar_exists(info[#info]) end,
 					set = function(info,val)
 						SetCVar("overrideArchive",val)
 					end,

@@ -76,6 +76,13 @@ function ControlPanel_Options.get_function_number_common(info)
 	return 0
 end
 
+local function missing_cvar(info)
+	if ControlPanel_Options.cvar_exists then
+		return not ControlPanel_Options.cvar_exists(info[#info])
+	end
+	return false
+end
+
 function ControlPanel_Options.create_bool_config(nm,des)
 	if nm == nil then
 		return
@@ -86,6 +93,7 @@ function ControlPanel_Options.create_bool_config(nm,des)
 		type = "toggle",
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_bool_function_common,
+		hidden = missing_cvar,
 		width = "full",
 	}
 end
@@ -100,6 +108,7 @@ function ControlPanel_Options.create_bool_config_not(nm,des)
 		type = "toggle",
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_bool_function_common_not,
+		hidden = missing_cvar,
 		width = "full",
 	}
 end
@@ -126,6 +135,7 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 				end
 			end,
 			get = ControlPanel_Options.get_function_common,
+			hidden = missing_cvar,
 			width = "full",
 		}
 	end
@@ -140,6 +150,7 @@ function ControlPanel_Options.create_range_config(nm,dsc,minval,maxval,stepval)
 		max = maxval,
 		set = ControlPanel_Options.set_function_common,
 		get = ControlPanel_Options.get_function_number_common,
+		hidden = missing_cvar,
 		width = "full",
 		step = stepval,
 		bigStep = stepval * 10,
@@ -172,6 +183,7 @@ function ControlPanel_Options.create_bool_config_instance_width(nm,des,wdh)
 		type = "toggle",
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_bool_function_instance,
+		hidden = missing_cvar,
 		width = wdh,
 	}
 end
@@ -218,6 +230,7 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 				end
 			end,
 			get = ControlPanel_Options.get_function_number_instance,
+			hidden = missing_cvar,
 			width = wdt,
 		}
 	end
@@ -232,6 +245,7 @@ function ControlPanel_Options.create_range_config_instance_width(nm,dsc,minval,m
 		max = maxval,
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_function_number_instance,
+		hidden = missing_cvar,
 		width = wdt,
 		step = stepval,
 		bigStep = stepval * 10,
@@ -252,6 +266,7 @@ function ControlPanel_Options.create_select_config_instance_width(nm,dsc,vls,wdt
 		type = "select",
 		set = ControlPanel_Options.set_function_instance,
 		get = ControlPanel_Options.get_function_instance,
+		hidden = missing_cvar,
 		width = wdt,
 		values = vls
 	}
@@ -279,6 +294,7 @@ function ControlPanel_Options.create_select_config_instance_width_zero_start(nm,
 		type = "select",
 		set = setzerostartcvarinstance,
 		get = getzerostartcvarinstance,
+		hidden = missing_cvar,
 		width = wdt,
 		values = vls
 	}

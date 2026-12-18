@@ -174,6 +174,9 @@ local Graphics =
 					name = PROJECTED_TEXTURES,
 					desc = OPTION_TOOLTIP_PROJECTED_TEXTURES,
 					type = "toggle",
+					hidden = function(info)
+						return not ControlPanel_Options.cvar_exists(info[#info])
+					end,
 					set = function(info,val)
 						if val == true then
 							val = 2
