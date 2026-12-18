@@ -21,7 +21,7 @@ end
 function ControlPanel_Options:OpenToGroup(groupKey)
 	self:EnsureBlizzardSettings()
 	if self.EnsureCVarBrowser then
-		self:EnsureCVarBrowser()
+		self:EnsureCVarBrowser(groupKey == "cvar")
 	end
 	local AceConfigDialog = LibStub("AceConfigDialog-3.0")
 	if groupKey then
