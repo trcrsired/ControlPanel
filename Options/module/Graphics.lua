@@ -32,6 +32,29 @@ local post_process_anti_aliasings = {
 	global_string("ANTIALIASING_FXAA_HIGH", "FXAA High"),
 	global_string("ANTIALIASING_CMAA", "CMAA"),
 }
+if type(AntiAliasingSupported) == "function" then
+	local ok, fxaa, cmaa, cmaa2 = pcall(AntiAliasingSupported)
+	if ok and cmaa2 then
+		post_process_anti_aliasings[#post_process_anti_aliasings + 1] = global_string("ANTIALIASING_CMAA2", "CMAA 2")
+	end
+end
+local render_scale_min, render_scale_max = 0.5, 1.0
+if type(GetMinRenderScale) == "function" and type(GetMaxRenderScale) == "function" then
+	local ok, minValue, maxValue = pcall(function()
+		return GetMinRenderScale(), GetMaxRenderScale()
+	end)
+	if ok then
+		render_scale_min = tonumber(minValue) or render_scale_min
+		render_scale_max = tonumber(maxValue) or render_scale_max
+	end
+end
+if render_scale_max < render_scale_min then
+	render_scale_min, render_scale_max = render_scale_max, render_scale_min
+end
+local render_scale_step = (render_scale_max - render_scale_min) / 100
+if render_scale_step <= 0 then
+	render_scale_step = 0.01
+end
 local resample_qualities = {
 	global_string("RESAMPLE_QUALITY_POINT", "Point"),
 	global_string("RESAMPLE_QUALITY_BILINEAR", "Bilinear"),
@@ -60,7 +83,7 @@ local Graphics =
 	{
 		hdPlayerModels = create_bool_config_instance(SHOW_HD_MODELS_TEXT,OPTION_TOOLTIP_SHOW_HD_MODELS),
 		useUiScale = create_bool_config_instance(USE_UISCALE,OPTION_TOOLTIP_USE_UISCALE),
-		uiScale = create_range_config_instance(UI_SCALE,OPTION_TOOLTIP_UI_SCALE,0,10),
+		uiScale = create_range_config_instance(UI_SCALE,OPTION_TOOLTIP_UI_SCALE,0.65,1.15,0.01),
 		physicsLevel = create_select_config_instance_width_zero_start(
 			global_string("PHYSICS_INTERACTION", "Physics Interaction"),
 			global_string("OPTION_PHYSICS_OPTIONS", "Controls how the player interacts with the environment physics."),
@@ -89,8 +112,8 @@ local Graphics =
 			args =
 			{
 				ffxAntiAliasingMode =
-				ControlPanel_Options.create_select_config_instance(
-					POSTPROCESS_ANTI_ALIASING,OPTION_TOOLTIP_ADVANCED_PPAA,post_process_anti_aliasings),
+				ControlPanel_Options.create_select_config_instance_width_zero_start(
+					POSTPROCESS_ANTI_ALIASING,OPTION_TOOLTIP_ADVANCED_PPAA,post_process_anti_aliasings,"full"),
 				MSAA =
 				{
 					name = "MSAA",
@@ -112,7 +135,7 @@ local Graphics =
 					args =
 					{
 						RenderScale =
-						create_range_config_instance(RENDER_SCALE,OPTION_TOOLTIP_RENDER_SCALE,0,2),
+						create_range_config_instance(RENDER_SCALE,OPTION_TOOLTIP_RENDER_SCALE,render_scale_min,render_scale_max,render_scale_step),
 						ResampleQuality =
 						ControlPanel_Options.create_select_config_instance_width_zero_start(
 						RESAMPLE_QUALITY,OPTION_TOOLTIP_RESAMPLE_QUALITY,resample_qualities,"full")
@@ -128,7 +151,7 @@ local Graphics =
 			args =
 			{
 				graphicsTextureResolution =
-				create_range_config_instance(TEXTURE_DETAIL,OPTION_TOOLTIP_TEXTURE_DETAIL,1,3,1),
+				create_range_config_instance(TEXTURE_DETAIL,OPTION_TOOLTIP_TEXTURE_DETAIL,0,2,1),
 				graphicsTextureFiltering = WOW_PROJECT_ID ~= WOW_PROJECT_MAINLINE and
 				create_range_config_instance(ANISOTROPIC,OPTION_TOOLTIP_ANISOTROPIC,1,6,1) or nil,
 				textureFilteringMode = WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and
@@ -171,9 +194,9 @@ local Graphics =
 				WOW_PROJECT_ID == WOW_PROJECT_MAINLINE and 9 or 10,
 				1),
 				graphicsEnvironmentDetail =
-				create_range_config_instance_width(ENVIRONMENT_DETAIL,OPTION_TOOLTIP_ENVIRONMENT_DETAIL,1,10,1),
+				create_range_config_instance_width(ENVIRONMENT_DETAIL,OPTION_TOOLTIP_ENVIRONMENT_DETAIL,0,9,1),
 				graphicsGroundClutter =
-				create_range_config_instance_width(GROUND_CLUTTER,OPTION_TOOLTIP_GROUND_CLUTTER,1,10,1),
+				create_range_config_instance_width(GROUND_CLUTTER,OPTION_TOOLTIP_GROUND_CLUTTER,0,9,1),
 			}
 		},
 		Effects =
@@ -183,25 +206,25 @@ local Graphics =
 			args = 
 			{
 				Gamma =
-				create_range_config_instance_width(GAMMA,OPTION_TOOLTIP_GAMMA,0,3),
+				create_range_config_instance_width(GAMMA,OPTION_TOOLTIP_GAMMA,0.3,2.8,0.1),
 				graphicsShadowQuality =
-				create_range_config_instance_width(SHADOW_QUALITY,OPTION_TOOLTIP_SHADOW_QUALITY,0,6,1),
+				create_range_config_instance_width(SHADOW_QUALITY,OPTION_TOOLTIP_SHADOW_QUALITY,0,5,1),
 				graphicsLiquidDetail =
-				create_range_config_instance_width(LIQUID_DETAIL,OPTION_TOOLTIP_LIQUID_DETAIL,1,4,1),
+				create_range_config_instance_width(LIQUID_DETAIL,OPTION_TOOLTIP_LIQUID_DETAIL,0,3,1),
 				graphicsSunshafts =
 				create_range_config_instance_width(SUNSHAFTS,OPTION_TOOLTIP_SUNSHAFTS,1,3,1),
 				graphicsParticleDensity =
 				create_range_config_instance_width(PARTICLE_DENSITY,OPTION_TOOLTIP_PARTICLE_DENSITY,0,5,1),
 				graphicsSSAO =
-				create_range_config_instance_width(SSAO_LABEL,OPTION_TOOLTIP_SSAO,1,4,1),
+				create_range_config_instance_width(SSAO_LABEL,OPTION_TOOLTIP_SSAO,0,4,1),
 				graphicsDepthEffects =
-				create_range_config_instance_width(DEPTH_EFFECTS,OPTION_TOOLTIP_DEPTH_EFFECTS,1,4,1),
+				create_range_config_instance_width(DEPTH_EFFECTS,OPTION_TOOLTIP_DEPTH_EFFECTS,0,3,1),
 				graphicsLightingQuality =
 				create_range_config_instance_width(LIGHTING_QUALITY,OPTION_TOOLTIP_LIGHTING_QUALITY,1,3,1),
 				graphicsOutlineMode =
-				create_range_config_instance_width(OUTLINE_MODE,OPTION_TOOLTIP_OUTLINE_MODE,1,3,1),
+				create_range_config_instance_width(OUTLINE_MODE,OPTION_TOOLTIP_OUTLINE_MODE,0,2,1),
 				weatherDensity =
-				create_range_config_instance_width(WEATHER_DETAIL,OPTION_TOOLTIP_WEATHER_DETAIL,1,3,1),
+				create_range_config_instance_width(WEATHER_DETAIL,OPTION_TOOLTIP_WEATHER_DETAIL,0,3,1),
 				graphicsComputeEffects =
 				create_range_config_instance_width(COMPUTE_EFFECTS,OPTION_TOOLTIP_COMPUTE_EFFECTS,0,4,1),
 			}
@@ -213,9 +236,9 @@ local Graphics =
 			args =
 			{
 				maxFPS =
-				create_range_config_instance_width(MAXFPS,OPTION_MAXFPS,0,200),
+				create_range_config_instance_width(MAXFPS,OPTION_MAXFPS,8,200,1),
 				maxFPSBk =
-				create_range_config_instance_width(MAXFPSBK,OPTION_MAXFPSBK,0,200),
+				create_range_config_instance_width(MAXFPSBK,OPTION_MAXFPSBK,8,200,1),
 			}
 		},
 		Screenshot =

@@ -8,8 +8,11 @@ function ControlPanel_Options:set_graphics_quality(t,val)
 		for _,v in pairs(ControlPanel_Options.Graphics.args) do
 			if v.type == "group" then
 				for k1,_ in pairs(v.args) do
-					if k1:find("graphics") then
-						setcvar(ControlPanel,t,k1,GetGraphicsCVarValueForQualityLevel(k1,val))
+					if type(k1) == "string" and k1:find("graphics") then
+						local ok, result = pcall(GetGraphicsCVarValueForQualityLevel, k1, val)
+						if ok and result ~= nil then
+							setcvar(ControlPanel,t,k1,result)
+						end
 					end
 				end
 			end
