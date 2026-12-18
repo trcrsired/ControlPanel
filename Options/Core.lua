@@ -41,14 +41,10 @@ function ControlPanel_Options:CONTROL_PANEL_CHAT_COMMAND(message,input)
 		self:OpenToGroup("cvar")
 		return
 	end
-	if lower == "blizzard" or lower == "settings" then
-		self:OpenToGroup("blizzard")
-		return
-	end
 	local cmd = LibStub("AceConfigCmd-3.0", true)
 	if cmd then
 		cmd:HandleCommand("ControlPanel", "ControlPanel", input)
 	else
-		DEFAULT_CHAT_FRAME:AddMessage("|cff00ff98ControlPanel|r: /cp opens options, /cp cvar opens the CVar Browser, /cp blizzard opens Blizzard Settings.")
+		DEFAULT_CHAT_FRAME:AddMessage("|cff00ff98ControlPanel|r: /cp opens options, /cvar opens the CVar Browser.")
 	end
 end

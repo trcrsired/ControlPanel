@@ -1,10 +1,12 @@
 local LibStub = LibStub
 local AceAddon = LibStub("AceAddon-3.0")
+local ControlPanel = AceAddon:GetAddon("ControlPanel")
 local ControlPanel_Options = AceAddon:GetAddon("ControlPanel_Options")
 local U = ControlPanel_Options
 
 U.CVarMeta = U.CVarMeta or {}
-local blizzardBuilt = false
+U.CVarMetaMap = U.CVarMetaMap or {}
+ControlPanel.proxySettings = ControlPanel.proxySettings or {}
 
 local function resolve_tooltip(tooltip)
 	if type(tooltip) == "function" then
@@ -21,7 +23,15 @@ local function resolve_tooltip(tooltip)
 	return nil
 end
 
-local function resolve_label(label, variable)
+local function resolve_label(label, setting, variable)
+	if label == nil and setting then
+		local ok, value = pcall(function()
+			return setting:GetName()
+		end)
+		if ok then
+			label = value
+		end
+	end
 	if type(label) == "function" then
 		local ok, value = pcall(label)
 		if ok then
@@ -104,8 +114,26 @@ local function build_setting_option(setting, label, tooltip, optionsData, order,
 	end
 
 	local cvarInfo = U.cvar_info(variable)
-	local isCvar = cvarInfo ~= nil
-	local cleanLabel = resolve_label(label, variable)
+	local okTransform, transformer = pcall(function()
+		return setting.valueTransformer
+	end)
+	local isProxy = (not cvarInfo) or (okTransform and transformer ~= nil)
+
+	if isProxy then
+		ControlPanel.proxySettings[variable] = setting
+	else
+		local metaEntry = {
+			cvar = variable,
+			name = resolve_label(label, setting, variable),
+			desc = nil,
+			slider = nil,
+			choices = nil,
+		}
+		U.CVarMeta[#U.CVarMeta + 1] = metaEntry
+		U.CVarMetaMap[string.lower(variable)] = metaEntry
+	end
+
+	local cleanLabel = resolve_label(label, setting, variable)
 	local tooltipText = resolve_tooltip(tooltip)
 	local defaultValue
 	local okDefault, valueDefault = pcall(function()
@@ -113,39 +141,31 @@ local function build_setting_option(setting, label, tooltip, optionsData, order,
 	end)
 	if okDefault then
 		defaultValue = valueDefault
-	elseif isCvar then
+	elseif cvarInfo then
 		defaultValue = cvarInfo.default
 	end
 
-	local function getValue()
-		local okGet, value = pcall(function()
-			return setting:GetValue()
-		end)
-		if okGet and value ~= nil then
-			return value
+	local function getValue(info)
+		local t = info and info[1] or "temp"
+		if isProxy then
+			return ControlPanel:GetProxyInstance(t, variable)
 		end
-		if isCvar then
-			if variableType == "boolean" then
-				return U.get_cvar_bool(variable)
-			elseif variableType == "number" then
-				return U.get_cvar_number(variable)
-			end
-			return U.get_cvar(variable)
+		if variableType == "boolean" then
+			return ControlPanel:GetCVarBoolInstance(t, variable)
+		elseif variableType == "number" then
+			return tonumber(ControlPanel:GetCVarNumberInstance(t, variable))
 		end
-		return nil
+		return ControlPanel:GetCVarInstance(t, variable)
 	end
 
-	local function setValue(value)
-		local okSet = pcall(function()
-			return setting:SetValue(value, true)
-		end)
-		if okSet then
+	local function setValue(info, value)
+		local t = info and info[1] or "temp"
+		if isProxy then
+			ControlPanel:SetProxyInstance(t, variable, value)
 			return true
 		end
-		if isCvar then
-			return U.set_cvar(variable, value)
-		end
-		return false
+		ControlPanel:SetCVarInstance(t, variable, value)
+		return true
 	end
 
 	local descParts = {}
@@ -168,15 +188,24 @@ local function build_setting_option(setting, label, tooltip, optionsData, order,
 	local sliderOptions = is_slider_options(optionsData) and optionsData or nil
 	local choices = resolve_choices(optionsData)
 
+	if not isProxy then
+		local lastMeta = U.CVarMeta[#U.CVarMeta]
+		if lastMeta and lastMeta.cvar == variable then
+			lastMeta.desc = tooltipText
+			lastMeta.slider = sliderOptions
+			lastMeta.choices = choices
+		end
+	end
+
 	if variableType == "boolean" then
 		option.type = "toggle"
-		option.get = function()
-			return not not getValue()
+		option.get = function(info)
+			return not not getValue(info)
 		end
-		option.set = function(_, value)
-			setValue(not not value)
+		option.set = function(info, value)
+			setValue(info, not not value)
 		end
-	elseif sliderOptions and (variableType == "number" or type(getValue()) == "number") then
+	elseif sliderOptions and (variableType == "number" or type(getValue({ [1] = "temp" })) == "number") then
 		local minValue = tonumber(sliderOptions.minValue) or 0
 		local maxValue = tonumber(sliderOptions.maxValue) or 1
 		if maxValue < minValue then
@@ -192,15 +221,15 @@ local function build_setting_option(setting, label, tooltip, optionsData, order,
 		option.max = maxValue
 		option.step = step
 		option.bigStep = step * 10
-		option.get = function()
-			local value = tonumber(getValue())
+		option.get = function(info)
+			local value = tonumber(getValue(info))
 			if value == nil then
 				value = minValue
 			end
 			return value
 		end
-		option.set = function(_, value)
-			setValue(tonumber(value) or minValue)
+		option.set = function(info, value)
+			setValue(info, tonumber(value) or minValue)
 		end
 	elseif choices then
 		local values = {}
@@ -220,8 +249,8 @@ local function build_setting_option(setting, label, tooltip, optionsData, order,
 		option.type = "select"
 		option.values = values
 		option.sorting = sorting
-		option.get = function()
-			local current = getValue()
+		option.get = function(info)
+			local current = getValue(info)
 			if current ~= nil then
 				local key = keyForValue[current]
 				if key then
@@ -236,43 +265,29 @@ local function build_setting_option(setting, label, tooltip, optionsData, order,
 			end
 			return sorting[1]
 		end
-		option.set = function(_, key)
+		option.set = function(info, key)
 			if valueForKey[key] ~= nil then
-				setValue(valueForKey[key])
+				setValue(info, valueForKey[key])
 			end
 		end
 	else
 		option.type = "input"
-		option.get = function()
-			local value = getValue()
+		option.get = function(info)
+			local value = getValue(info)
 			if value == nil then
 				return ""
 			end
 			return tostring(value)
 		end
-		option.set = function(_, value)
+		option.set = function(info, value)
 			if variableType == "number" then
 				local number = tonumber(value)
 				if number ~= nil then
-					setValue(number)
+					setValue(info, number)
 				end
 			else
-				setValue(value)
+				setValue(info, value)
 			end
-		end
-	end
-
-	if isCvar then
-		local metaEntry = {
-			cvar = variable,
-			name = cleanLabel,
-			desc = tooltipText,
-			slider = sliderOptions,
-			choices = choices,
-		}
-		U.CVarMeta[#U.CVarMeta + 1] = metaEntry
-		if U.CVarMetaMap then
-			U.CVarMetaMap[string.lower(variable)] = metaEntry
 		end
 	end
 
@@ -355,7 +370,7 @@ local function get_category_layout(category)
 	return nil
 end
 
-local function build_category(category, parentArgs, baseOrder, meta, seenCategory, depth)
+local function build_category(category, parentArgs, baseOrder, meta, depth)
 	if depth > 8 or meta.seenCategory[category] then
 		return 0
 	end
@@ -368,7 +383,8 @@ local function build_category(category, parentArgs, baseOrder, meta, seenCategor
 	end
 
 	local categoryID = get_category_id(category)
-	local groupKey = "cat_" .. tostring(categoryID or baseOrder)
+	local categoryOrder = get_category_order(category) or 0
+	local groupKey = "blizzcat_" .. tostring(categoryID or categoryOrder)
 	if parentArgs[groupKey] then
 		local suffix = 1
 		while parentArgs[groupKey .. "_" .. suffix] do
@@ -380,10 +396,13 @@ local function build_category(category, parentArgs, baseOrder, meta, seenCategor
 	local group = {
 		type = "group",
 		name = get_category_name(category),
-		order = get_category_order(category) or baseOrder,
+		order = baseOrder + categoryOrder,
 		args = {},
 	}
-	parentArgs[groupKey] = group
+
+	meta.categoryIndex = (meta.categoryIndex or 0) + 1
+	local categoryIndex = meta.categoryIndex
+	group.order = baseOrder + categoryIndex
 
 	local optionCount = 0
 	local layout = get_category_layout(category)
@@ -422,7 +441,7 @@ local function build_category(category, parentArgs, baseOrder, meta, seenCategor
 						local okBuild, option, accepted = pcall(build_setting_option, setting, label, tooltip, options, nextOrder(), meta)
 						if okBuild and option and accepted then
 							local variable
-							local okVar = pcall(function()
+							pcall(function()
 								variable = setting:GetVariable()
 							end)
 							local key = variable and ("s_" .. tostring(variable)) or ("s_opt_" .. optionCount)
@@ -455,14 +474,19 @@ local function build_category(category, parentArgs, baseOrder, meta, seenCategor
 						addSetting(data.dropdownSetting, data.dropDownLabel or data.name, data.dropDownTooltip or data.tooltip, data.dropdownOptions)
 					end
 					if type(data.settings) == "table" then
-						for _, setting in pairs(data.settings) do
+						for cvarName, setting in pairs(data.settings) do
+							addSetting(setting, nil, nil, nil)
+						end
+					end
+					if type(data.raidSettings) == "table" then
+						for cvarName, setting in pairs(data.raidSettings) do
 							addSetting(setting, nil, nil, nil)
 						end
 					end
 
 					if not data.setting and not data.cbSetting and not data.sliderSetting and not data.dropdownSetting
 						and type(frameTemplate) == "string" and frameTemplate:find("SectionHeader", 1, true) then
-						local headerLabel = resolve_label(data.name, nil)
+						local headerLabel = resolve_label(data.name, nil, nil)
 						optionCount = optionCount + 1
 						local key = "header_" .. optionCount
 						group.args[key] = {
@@ -477,112 +501,41 @@ local function build_category(category, parentArgs, baseOrder, meta, seenCategor
 	end
 
 	local subcategories = get_subcategories(category)
-	local childOrder = 10000
 	for _, subcategory in ipairs(subcategories) do
-		childOrder = childOrder + build_category(subcategory, group.args, childOrder, meta, seenCategory, depth + 1)
+		build_category(subcategory, group.args, baseOrder, meta, depth + 1)
 	end
 
 	if next(group.args) == nil then
-		local categoryIDValue = categoryID
-		group.args.open_blizzard = {
-			type = "execute",
-			name = "Open in Blizzard Settings",
-			order = 1,
-			width = "full",
-			func = function()
-				if Settings and Settings.OpenToCategory and categoryIDValue then
-					pcall(Settings.OpenToCategory, categoryIDValue)
-				end
-			end,
-		}
+		return 0
 	end
-
+	parentArgs[groupKey] = group
 	return 1
 end
 
-local function rebuild_blizzard_settings()
-	local root = ControlPanel_Options.option_table.args.blizzard
-	if not root then
-		return false
-	end
-	local args = root.args
-	for key in pairs(args) do
-		args[key] = nil
-	end
+function ControlPanel_Options:BuildBlizzardProfileCategories(baseOrder)
+	baseOrder = baseOrder or 10
 	U.CVarMeta = {}
 	U.CVarMetaMap = {}
 	ControlPanel_Options.CVarMeta = U.CVarMeta
 	ControlPanel_Options.CVarMetaMap = U.CVarMetaMap
-
+	local result = {}
 	local categories = get_categories()
 	if not categories or #categories == 0 then
-		args.unavailable = {
-			type = "description",
-			name = "Blizzard settings are not available yet. Try refreshing after entering the world.",
-			fontSize = "medium",
-			order = 1,
-		}
-		args.refresh = {
-			type = "execute",
-			name = "Refresh Blizzard Settings",
-			order = 2,
-			width = "full",
-			func = function()
-				rebuild_blizzard_settings()
-				U.notify_change()
-			end,
-		}
-		blizzardBuilt = false
-		return false
+		return result
 	end
-
-	args.info = {
-		type = "description",
-		name = "All Game settings registered by Blizzard are mirrored below by category. Changes apply immediately. Use CVar Browser for the raw full CVar list.",
-		fontSize = "medium",
-		order = 0,
-	}
-
 	local meta = {
 		seen = {},
 		seenCategory = {},
+		categoryIndex = 0,
 	}
-	local order = 10
 	for _, category in ipairs(categories) do
-		local count = build_category(category, args, order, meta, meta.seenCategory, 0)
-		order = order + 10 + count
+		build_category(category, result, baseOrder, meta, 0)
 	end
-
-	args.refresh = {
-		type = "execute",
-		name = "Refresh Blizzard Settings",
-		order = 999999,
-		width = "full",
-		func = function()
-			rebuild_blizzard_settings()
-			U.notify_change()
-		end,
-	}
-	blizzardBuilt = true
-	return true
+	return result
 end
 
 function ControlPanel_Options:EnsureBlizzardSettings(force)
-	local root = self.option_table.args.blizzard
-	if not root then
-		return
-	end
-	if force or not blizzardBuilt then
-		rebuild_blizzard_settings()
+	if force or not U.CVarMeta or #U.CVarMeta == 0 then
+		self:BuildBlizzardProfileCategories(10)
 	end
 end
-
-local Blizzard = {
-	name = "Blizzard Settings",
-	desc = "Mirror of all Blizzard's own Game settings categories and CVars.",
-	type = "group",
-	childGroups = "tree",
-	args = {},
-}
-ControlPanel_Options:push("blizzard", Blizzard)
-ControlPanel_Options.EnsureBlizzardSettings(ControlPanel_Options, false)
