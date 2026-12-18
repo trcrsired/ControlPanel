@@ -309,15 +309,10 @@ do
 				0, 1, 0.2)
 		end
 		if has_cvar("graphicsSpellDensity") then
-			effects.graphicsSpellDensity = create_select_config_instance_width_zero_start(
+			effects.graphicsSpellDensity = create_range_config_instance_width(
 				global_string("SPELL_DENSITY", "Spell Density"),
 				nil,
-				{
-					global_string("VIDEO_OPTIONS_SFX_DENSITY_MIN", "Minimal"),
-					global_string("VIDEO_OPTIONS_SFX_DENSITY_REDUCED", "Reduced"),
-					global_string("VIDEO_OPTIONS_SFX_DENSITY_FULL", "Full"),
-				},
-				"full")
+				0, 2, 1)
 		end
 		if has_cvar("graphicsPBRLiquidDetail") then
 			effects.graphicsPBRLiquidDetail = create_select_config_instance_width_zero_start(
