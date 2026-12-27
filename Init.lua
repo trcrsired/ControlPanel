@@ -1,3 +1,4 @@
+-- CurseForge release build trigger
 local ControlPanel = LibStub("AceAddon-3.0"):NewAddon("ControlPanel","AceEvent-3.0","AceConsole-3.0")
 
 if C_AddOns == nil then
