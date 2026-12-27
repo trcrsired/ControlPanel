@@ -1,8 +1,7 @@
 local LibStub = LibStub
 local AceAddon = LibStub("AceAddon-3.0")
-local AceLocale = LibStub("AceLocale-3.0")
 local ControlPanel_Options = AceAddon:GetAddon("ControlPanel_Options")
-local L = AceLocale:GetLocale("ControlPanel_Options")
+local L = ControlPanel_Options_Locale
 local SetCVar = SetCVar
 
 local create_bool_config = ControlPanel_Options.create_bool_config

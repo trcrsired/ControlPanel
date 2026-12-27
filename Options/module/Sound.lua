@@ -1,9 +1,8 @@
 local LibStub = LibStub
 local AceAddon = LibStub("AceAddon-3.0")
-local AceLocale = LibStub("AceLocale-3.0")
 local ControlPanel = AceAddon:GetAddon("ControlPanel")
 local ControlPanel_Options = AceAddon:GetAddon("ControlPanel_Options")
-local L = AceLocale:GetLocale("ControlPanel_Options")
+local L = ControlPanel_Options_Locale
 local string_format = string.format
 local sound_channels
 

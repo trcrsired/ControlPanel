@@ -1,4 +1,5 @@
 package-as: ControlPanel
+enable-nolib-creation: yes
 externals:
   Libs/LibStub: https://github.com/WoWUIDev/Ace3.git/LibStub
   Libs/CallbackHandler-1.0: https://github.com/WoWUIDev/Ace3.git/CallbackHandler-1.0
@@ -8,7 +9,6 @@ externals:
   Libs/AceConsole-3.0: https://github.com/WoWUIDev/Ace3.git/AceConsole-3.0
   Options/Libs/AceConfig-3.0: https://github.com/WoWUIDev/Ace3.git/AceConfig-3.0
   Options/Libs/AceDBOptions-3.0: https://github.com/WoWUIDev/Ace3.git/AceDBOptions-3.0
-  Options/Libs/AceLocale-3.0: https://github.com/WoWUIDev/Ace3.git/AceLocale-3.0
   Options/Libs/AceGUI-3.0: https://github.com/WoWUIDev/Ace3.git/AceGUI-3.0
 
 move-folders:

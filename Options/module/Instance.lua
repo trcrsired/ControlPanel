@@ -2,7 +2,7 @@ local LibStub = LibStub
 local AceAddon = LibStub("AceAddon-3.0")
 local ControlPanel = AceAddon:GetAddon("ControlPanel")
 local ControlPanel_Options = AceAddon:GetAddon("ControlPanel_Options")
-local L = LibStub("AceLocale-3.0"):GetLocale("ControlPanel_Options")
+local L = ControlPanel_Options_Locale
 local order = 0
 local function get_order()
 	local temp = order
